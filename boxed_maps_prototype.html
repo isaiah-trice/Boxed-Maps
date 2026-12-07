@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10283a">
+<title>Boxed Maps — Prototype</title>
+<style>
+:root{--navy:#10283a;--blue:#2478c7;--pale:#eef4f8;--ink:#152536;--muted:#637487;--line:#d9e2e9;--green:#16845b;--amber:#a86609}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:18px 18px 20px;position:sticky;top:0;z-index:3}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.08em;font-size:18px}.truck{font-size:27px}
+.tagline{color:#c6d5e1;font-size:12px;margin:5px 0 0 40px}
+main{max-width:720px;margin:auto;padding:16px 14px 40px}
+.tabs{display:flex;gap:8px;margin:0 0 15px}.tab{border:1px solid var(--line);background:white;border-radius:12px;padding:10px 13px;font-weight:650;color:var(--muted);flex:1}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #142c3b0a}
+h1{font-size:24px;margin:3px 0 5px}h2{font-size:17px;margin:0 0 13px}.sub{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 13px}
+label{display:block;font-size:13px;font-weight:650;margin:11px 0 6px}
+input,select{width:100%;border:1px solid #cbd7e0;border-radius:11px;padding:12px;font-size:16px;background:#fff;color:var(--ink);min-height:46px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.unitrow{display:flex;gap:8px}.unitrow select{max-width:125px}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:750;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%;margin-top:14px}.secondary{background:#eaf2f8;color:#17466c}.quiet{background:white;border:1px solid var(--line);color:var(--ink)}
+.small{font-size:12px;color:var(--muted);line-height:1.45}.status{display:flex;gap:8px;align-items:flex-start;background:#f1f7fb;border-radius:11px;padding:11px;font-size:12px;color:#365269;line-height:1.4}
+.map{height:245px;border-radius:15px;overflow:hidden;position:relative;background:#e6edf0;border:1px solid #d2dde3}
+.map svg{width:100%;height:100%;display:block}.maplabel{position:absolute;left:12px;top:12px;background:white;border-radius:8px;padding:7px 9px;font-size:11px;font-weight:700;box-shadow:0 2px 7px #0002}
+.mapnote{position:absolute;bottom:10px;left:10px;right:10px;background:#ffffffed;border-radius:10px;padding:9px;font-size:11px;color:#43576a}
+.routeinfo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#f3f7fa;border-radius:10px;padding:10px}.metric strong{display:block;font-size:17px}.metric span{font-size:11px;color:var(--muted)}
+.stop{display:flex;gap:8px;align-items:center;margin-top:8px}.stop input{flex:1}.stop button{padding:10px}
+.hidden{display:none!important}.warning{background:#fff6e8;border:1px solid #f1d5a8;color:#765018;padding:11px;border-radius:11px;font-size:12px;line-height:1.45;margin-top:12px}
+footer{text-align:center;color:#8090a0;font-size:11px;padding:10px 18px 30px}
+@media(max-width:390px){.row{grid-template-columns:1fr}.routeinfo{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="truck">🚚</span><span>BOXED MAPS</span></div>
+  <div class="tagline">Navigation built around your vehicle.</div>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab active" id="homeTab" onclick="showPage('home')">Plan a trip</button>
+    <button class="tab" id="vehicleTab" onclick="showPage('vehicle')">My vehicle</button>
+  </div>
+
+  <section id="homePage">
+    <div class="card">
+      <h1>Where are you going?</h1>
+      <p class="sub">Plan a route around the dimensions and restrictions that apply to your vehicle.</p>
+      <label for="destination">Destination</label>
+      <input id="destination" placeholder="Address, business name or ZIP code">
+      <div id="stops"></div>
+      <button class="quiet" style="width:100%;margin-top:10px" onclick="addStop()">＋ Add another stop</button>
+      <button class="primary" onclick="previewRoute()">Preview route</button>
+    </div>
+    <div class="card hidden" id="preview">
+      <h2>Route preview</h2>
+      <div class="map">
+        <div class="maplabel">ILLUSTRATIVE ROUTE · MICHIGAN</div>
+        <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative map preview">
+          <rect width="600" height="300" fill="#e8f0eb"/>
+          <path d="M0 62 L600 20 M-20 220 L620 170 M90 0 L160 300 M390 0 L350 300" stroke="#fff" stroke-width="17" fill="none"/>
+          <path d="M0 62 L600 20 M-20 220 L620 170 M90 0 L160 300 M390 0 L350 300" stroke="#cbd6d2" stroke-width="2" fill="none"/>
+          <path d="M20 270 C110 240 135 180 230 165 S380 210 440 120 S525 85 580 55" stroke="#2478c7" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path d="M20 270 C110 240 135 180 230 165 S380 210 440 120 S525 85 580 55" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="5 8"/>
+          <circle cx="20" cy="270" r="10" fill="#16845b" stroke="white" stroke-width="4"/>
+          <circle cx="580" cy="55" r="10" fill="#2478c7" stroke="white" stroke-width="4"/>
+          <path d="M300 65 l12 22 h-24z" fill="#d28a20" stroke="white" stroke-width="2"/>
+          <text x="316" y="81" font-size="13" fill="#765018">Restriction data check</text>
+          <text x="28" y="254" font-size="13" fill="#24445b">START</text>
+          <text x="520" y="39" font-size="13" fill="#24445b">DESTINATION</text>
+        </svg>
+        <div class="mapnote">Concept map only — this prototype does not calculate real roads or verify bridge clearances.</div>
+      </div>
+      <div class="routeinfo">
+        <div class="metric"><strong>—</strong><span>Estimated time</span></div>
+        <div class="metric"><strong>—</strong><span>Distance</span></div>
+        <div class="metric"><strong>Safe route</strong><span>Routing status</span></div>
+      </div>
+      <div class="warning">Safety notice: no live routing or bridge-clearance checks are connected yet. Do not use this prototype for real-world navigation.</div>
+      <button class="secondary" style="width:100%;margin-top:12px" onclick="alert('Live navigation will be added after a verified truck-routing and clearance-data provider is integrated.')">Start navigation (coming later)</button>
+    </div>
+    <div class="status">ⓘ GPS is not requested in this prototype. Location access will only be needed during active navigation in a future version.</div>
+  </section>
+
+  <section id="vehiclePage" class="hidden">
+    <div class="card">
+      <h1>My vehicle</h1>
+      <p class="sub">Enter the vehicle's actual operating dimensions. Height is required; the other measurements are optional.</p>
+      <label for="vehicleType">Vehicle type</label>
+      <select id="vehicleType">
+        <option>Box truck</option><option>Semi-truck / tractor-trailer</option><option>RV / motorhome</option><option>Bus</option><option>Delivery van</option><option>Other oversized vehicle</option>
+      </select>
+      <label for="vehicleName">Vehicle name (optional)</label>
+      <input id="vehicleName" placeholder="e.g. Truck 12">
+      <label for="height">Overall vehicle height *</label>
+      <div class="unitrow"><input id="height" type="number" min="0" step="0.1" placeholder="e.g. 12.5"><select id="heightUnit"><option value="ft">feet</option><option value="in">inches</option><option value="m">meters</option></select></div>
+      <div class="row">
+        <div><label for="width">Width (optional)</label><input id="width" type="number" min="0" step="0.1" placeholder="Width"></div>
+        <div><label for="length">Length (optional)</label><input id="length" type="number" min="0" step="0.1" placeholder="Length"></div>
+      </div>
+      <div class="row">
+        <div><label for="weight">Weight (optional)</label><input id="weight" type="number" min="0" step="1" placeholder="Weight"></div>
+        <div><label for="dimensionUnit">Other dimensions</label><select id="dimensionUnit"><option value="ft">feet / pounds</option><option value="m">meters / kg</option></select></div>
+      </div>
+      <button class="primary" onclick="saveVehicle()">Save vehicle on this device</button>
+      <p class="small" id="savedMsg" aria-live="polite" style="margin-top:10px">No vehicle saved yet.</p>
+    </div>
+    <div class="status">ⓘ This demo saves the profile in this browser on this device only. It does not send your vehicle details to a server.</div>
+  </section>
+</main>
+<footer>BOXED MAPS · EARLY INTERACTIVE PROTOTYPE · NOT FOR REAL-WORLD NAVIGATION</footer>
+<script>
+let stopCount=0;
+function showPage(page){
+  document.getElementById('homePage').classList.toggle('hidden',page!=='home');
+  document.getElementById('vehiclePage').classList.toggle('hidden',page!=='vehicle');
+  document.getElementById('homeTab').classList.toggle('active',page==='home');
+  document.getElementById('vehicleTab').classList.toggle('active',page==='vehicle');
+}
+function addStop(){
+  stopCount++;
+  const wrap=document.createElement('div');wrap.className='stop';wrap.id='stop'+stopCount;
+  const input=document.createElement('input');input.placeholder='Additional stop '+stopCount;input.setAttribute('aria-label','Additional stop '+stopCount);
+  const del=document.createElement('button');del.className='quiet';del.textContent='Remove';del.onclick=()=>wrap.remove();
+  wrap.append(input,del);document.getElementById('stops').appendChild(wrap);
+}
+function saveVehicle(){
+  const h=document.getElementById('height').value;
+  if(!h||Number(h)<=0){document.getElementById('savedMsg').textContent='Please enter a valid vehicle height.';return;}
+  const data={type:document.getElementById('vehicleType').value,name:document.getElementById('vehicleName').value,height:h,heightUnit:document.getElementById('heightUnit').value,width:document.getElementById('width').value,length:document.getElementById('length').value,weight:document.getElementById('weight').value,dimensionUnit:document.getElementById('dimensionUnit').value};
+  try{localStorage.setItem('boxedMapsVehicle',JSON.stringify(data));document.getElementById('savedMsg').textContent='Vehicle saved on this device: '+data.type+' · '+h+' '+data.heightUnit+'.';}
+  catch(e){document.getElementById('savedMsg').textContent='This browser session cannot save data. You can still test the form.';}
+}
+function previewRoute(){
+  const d=document.getElementById('destination').value.trim();
+  if(!d){alert('Enter a destination first.');return;}
+  document.getElementById('preview').classList.remove('hidden');
+  document.getElementById('preview').scrollIntoView({behavior:'smooth',block:'start'});
+}
+try{
+ const saved=JSON.parse(localStorage.getItem('boxedMapsVehicle')||'null');
+ if(saved){
+  document.getElementById('vehicleType').value=saved.type;
+  document.getElementById('vehicleName').value=saved.name||'';
+  document.getElementById('height').value=saved.height;
+  document.getElementById('heightUnit').value=saved.heightUnit;
+  document.getElementById('width').value=saved.width||'';
+  document.getElementById('length').value=saved.length||'';
+  document.getElementById('weight').value=saved.weight||'';
+  document.getElementById('dimensionUnit').value=saved.dimensionUnit;
+  document.getElementById('savedMsg').textContent='Saved vehicle loaded from this device.';
+ }
+}catch(e){}
+</script>
+</body>
+</html>
