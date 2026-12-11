@@ -4,153 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10283a">
-<title>Boxed Maps — Prototype</title>
+<title>Boxed Maps — Vehicle-aware trip planning</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-:root{--navy:#10283a;--blue:#2478c7;--pale:#eef4f8;--ink:#152536;--muted:#637487;--line:#d9e2e9;--green:#16845b;--amber:#a86609}
-*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--navy);color:white;padding:18px 18px 20px;position:sticky;top:0;z-index:3}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.08em;font-size:18px}.truck{font-size:27px}
-.tagline{color:#c6d5e1;font-size:12px;margin:5px 0 0 40px}
-main{max-width:720px;margin:auto;padding:16px 14px 40px}
-.tabs{display:flex;gap:8px;margin:0 0 15px}.tab{border:1px solid var(--line);background:white;border-radius:12px;padding:10px 13px;font-weight:650;color:var(--muted);flex:1}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
-.card{background:white;border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #142c3b0a}
-h1{font-size:24px;margin:3px 0 5px}h2{font-size:17px;margin:0 0 13px}.sub{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 13px}
-label{display:block;font-size:13px;font-weight:650;margin:11px 0 6px}
-input,select{width:100%;border:1px solid #cbd7e0;border-radius:11px;padding:12px;font-size:16px;background:#fff;color:var(--ink);min-height:46px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.unitrow{display:flex;gap:8px}.unitrow select{max-width:125px}
-button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:750;cursor:pointer}
-.primary{background:var(--blue);color:white;width:100%;margin-top:14px}.secondary{background:#eaf2f8;color:#17466c}.quiet{background:white;border:1px solid var(--line);color:var(--ink)}
-.small{font-size:12px;color:var(--muted);line-height:1.45}.status{display:flex;gap:8px;align-items:flex-start;background:#f1f7fb;border-radius:11px;padding:11px;font-size:12px;color:#365269;line-height:1.4}
-.map{height:245px;border-radius:15px;overflow:hidden;position:relative;background:#e6edf0;border:1px solid #d2dde3}
-.map svg{width:100%;height:100%;display:block}.maplabel{position:absolute;left:12px;top:12px;background:white;border-radius:8px;padding:7px 9px;font-size:11px;font-weight:700;box-shadow:0 2px 7px #0002}
-.mapnote{position:absolute;bottom:10px;left:10px;right:10px;background:#ffffffed;border-radius:10px;padding:9px;font-size:11px;color:#43576a}
-.routeinfo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#f3f7fa;border-radius:10px;padding:10px}.metric strong{display:block;font-size:17px}.metric span{font-size:11px;color:var(--muted)}
-.stop{display:flex;gap:8px;align-items:center;margin-top:8px}.stop input{flex:1}.stop button{padding:10px}
-.hidden{display:none!important}.warning{background:#fff6e8;border:1px solid #f1d5a8;color:#765018;padding:11px;border-radius:11px;font-size:12px;line-height:1.45;margin-top:12px}
-footer{text-align:center;color:#8090a0;font-size:11px;padding:10px 18px 30px}
-@media(max-width:390px){.row{grid-template-columns:1fr}.routeinfo{grid-template-columns:1fr 1fr 1fr}}
+:root{--navy:#10283a;--navy2:#193b53;--blue:#2478c7;--pale:#eef4f8;--ink:#152536;--muted:#637487;--line:#d9e2e9;--green:#16845b;--amber:#a86609;--red:#b33b3b}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+header{background:var(--navy);color:white;padding:14px 16px;position:sticky;top:0;z-index:1000;box-shadow:0 2px 10px #10283a20}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,#71d7dc,#2d7ed0);display:grid;place-items:center;color:#10283a;font-weight:900;font-size:19px}.brand strong{display:block;font-size:17px;letter-spacing:.04em}.brand small{display:block;color:#c6d5e1;font-size:10px;margin-top:2px}
+main{max-width:900px;margin:auto;padding:13px 13px 35px}.tabs{display:flex;gap:7px;margin-bottom:12px}.tab{flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:11px;padding:11px 8px;font-weight:750;font-size:13px}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
+.panel{display:none}.panel.active{display:block}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #142c3b08}
+h1{font-size:24px;line-height:1.1;margin:2px 0 6px;letter-spacing:-.5px}h2{font-size:16px;margin:0 0 12px}.sub{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:750;margin:11px 0 6px}input,select{width:100%;border:1px solid #cbd7e0;border-radius:10px;padding:12px;font-size:16px;background:white;color:var(--ink);min-height:44px;outline:none}input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2478c71b}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fieldrow{display:flex;gap:8px}.fieldrow input{flex:1}.fieldrow select{max-width:112px}
+.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:800;font-size:13px}.primary{background:var(--blue);color:white;width:100%;margin-top:12px}.secondary{background:#eaf2f8;color:#17466c}.quiet{background:white;border:1px solid var(--line);color:var(--ink)}.smallbtn{padding:10px 11px;white-space:nowrap}
+.mapwrap{height:48vh;min-height:310px;max-height:560px;border:1px solid #d4dfe5;border-radius:15px;overflow:hidden;position:relative;background:#e8eff0;margin-bottom:10px}
+#map{height:100%;width:100%;z-index:1}.map-help{position:absolute;z-index:500;top:10px;left:10px;background:#fffF;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:750;box-shadow:0 2px 8px #10283a20;pointer-events:none}
+.searchrow{display:flex;gap:8px;align-items:end}.searchrow .grow{flex:1;min-width:0}.searchrow .btn{min-height:44px}
+.results{margin-top:7px;display:none;border:1px solid var(--line);border-radius:11px;overflow:hidden}.result{display:block;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:white;text-align:left;padding:11px;font-size:12px;color:var(--ink);font-weight:600}.result:last-child{border-bottom:0}.result:active{background:#eef5fb}
+.notice{background:#f0f5f8;border-radius:11px;padding:11px;font-size:11px;line-height:1.45;color:#405a70;margin:10px 0}.warning{background:#fff6e8;border:1px solid #f0d6ad;color:#765018;border-radius:11px;padding:11px;font-size:11px;line-height:1.45;margin:10px 0}.good{color:var(--green);font-size:12px;font-weight:750}.muted{color:var(--muted);font-size:11px;line-height:1.4}
+.vehicle-types{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.type{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 5px;font-size:11px;font-weight:750;color:var(--ink)}.type span{display:block;font-size:19px;margin-bottom:4px}.type.selected{border:2px solid var(--blue);background:#f1f7ff;padding:9px 4px}
+.stoprow{display:flex;gap:7px;align-items:center;margin-top:8px}.stoprow input{flex:1;min-width:0}.stoprow button{padding:9px}
+.saved{font-size:11px;color:var(--green);margin-top:9px;min-height:15px}
+.tripitem{padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.tripitem:last-child{border-bottom:0}.tripitem strong{display:block;margin-bottom:3px}
+.statuspill{display:inline-block;background:#fff3df;color:#87570d;border-radius:30px;padding:5px 8px;font-size:10px;font-weight:800}
+footer{text-align:center;color:#8291a0;font-size:10px;line-height:1.5;padding:12px 18px 28px}
+.leaflet-control-attribution{font-size:9px!important}
+@media(min-width:720px){main{padding-top:18px}.mapwrap{height:490px}.tripgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tripgrid .card{height:max-content}}
+@media(max-width:380px){.vehicle-types{grid-template-columns:repeat(2,1fr)}.searchrow{align-items:stretch}.searchrow .btn{padding:10px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span class="truck">🚚</span><span>BOXED MAPS</span></div>
-  <div class="tagline">Navigation built around your vehicle.</div>
-</header>
+<header><div class="brand"><div class="logo">B</div><div><strong>BOXED MAPS</strong><small>Navigation built around your vehicle</small></div></div></header>
 <main>
-  <div class="tabs">
-    <button class="tab active" id="homeTab" onclick="showPage('home')">Plan a trip</button>
-    <button class="tab" id="vehicleTab" onclick="showPage('vehicle')">My vehicle</button>
-  </div>
+<nav class="tabs" aria-label="Main navigation">
+<button class="tab active" data-panel="tripPanel">Plan a trip</button>
+<button class="tab" data-panel="vehiclePanel">My vehicle</button>
+</nav>
 
-  <section id="homePage">
-    <div class="card">
-      <h1>Where are you going?</h1>
-      <p class="sub">Plan a route around the dimensions and restrictions that apply to your vehicle.</p>
-      <label for="destination">Destination</label>
-      <input id="destination" placeholder="Address, business name or ZIP code">
-      <div id="stops"></div>
-      <button class="quiet" style="width:100%;margin-top:10px" onclick="addStop()">＋ Add another stop</button>
-      <button class="primary" onclick="previewRoute()">Preview route</button>
-    </div>
-    <div class="card hidden" id="preview">
-      <h2>Route preview</h2>
-      <div class="map">
-        <div class="maplabel">ILLUSTRATIVE ROUTE · MICHIGAN</div>
-        <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-label="Illustrative map preview">
-          <rect width="600" height="300" fill="#e8f0eb"/>
-          <path d="M0 62 L600 20 M-20 220 L620 170 M90 0 L160 300 M390 0 L350 300" stroke="#fff" stroke-width="17" fill="none"/>
-          <path d="M0 62 L600 20 M-20 220 L620 170 M90 0 L160 300 M390 0 L350 300" stroke="#cbd6d2" stroke-width="2" fill="none"/>
-          <path d="M20 270 C110 240 135 180 230 165 S380 210 440 120 S525 85 580 55" stroke="#2478c7" stroke-width="9" fill="none" stroke-linecap="round"/>
-          <path d="M20 270 C110 240 135 180 230 165 S380 210 440 120 S525 85 580 55" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="5 8"/>
-          <circle cx="20" cy="270" r="10" fill="#16845b" stroke="white" stroke-width="4"/>
-          <circle cx="580" cy="55" r="10" fill="#2478c7" stroke="white" stroke-width="4"/>
-          <path d="M300 65 l12 22 h-24z" fill="#d28a20" stroke="white" stroke-width="2"/>
-          <text x="316" y="81" font-size="13" fill="#765018">Restriction data check</text>
-          <text x="28" y="254" font-size="13" fill="#24445b">START</text>
-          <text x="520" y="39" font-size="13" fill="#24445b">DESTINATION</text>
-        </svg>
-        <div class="mapnote">Concept map only — this prototype does not calculate real roads or verify bridge clearances.</div>
-      </div>
-      <div class="routeinfo">
-        <div class="metric"><strong>—</strong><span>Estimated time</span></div>
-        <div class="metric"><strong>—</strong><span>Distance</span></div>
-        <div class="metric"><strong>Safe route</strong><span>Routing status</span></div>
-      </div>
-      <div class="warning">Safety notice: no live routing or bridge-clearance checks are connected yet. Do not use this prototype for real-world navigation.</div>
-      <button class="secondary" style="width:100%;margin-top:12px" onclick="alert('Live navigation will be added after a verified truck-routing and clearance-data provider is integrated.')">Start navigation (coming later)</button>
-    </div>
-    <div class="status">ⓘ GPS is not requested in this prototype. Location access will only be needed during active navigation in a future version.</div>
-  </section>
+<section id="tripPanel" class="panel active">
+<div class="card">
+<h1>Plan your trip</h1>
+<p class="sub">Search for a place or tap the map to choose a destination. Your location is only requested when you press the location button.</p>
+<div class="mapwrap"><div id="map" aria-label="Interactive map"></div><div class="map-help">Move the map · tap to set destination</div></div>
+<div class="searchrow">
+<div class="grow"><label for="destinationSearch">Find a destination</label><input id="destinationSearch" type="search" placeholder="Address, business, city or ZIP"></div>
+<button class="btn primary smallbtn" id="searchDestination" style="width:auto;margin:0">Search</button>
+</div>
+<div id="searchResults" class="results" aria-live="polite"></div>
+<div class="row" style="margin-top:9px">
+<button class="btn secondary" id="locateBtn">◎ Use my location</button>
+<button class="btn quiet" id="clearTripBtn">Clear trip</button>
+</div>
+<div id="locationStatus" class="muted" style="margin-top:8px" aria-live="polite">Location is off until you request it.</div>
+</div>
 
-  <section id="vehiclePage" class="hidden">
-    <div class="card">
-      <h1>My vehicle</h1>
-      <p class="sub">Enter the vehicle's actual operating dimensions. Height is required; the other measurements are optional.</p>
-      <label for="vehicleType">Vehicle type</label>
-      <select id="vehicleType">
-        <option>Box truck</option><option>Semi-truck / tractor-trailer</option><option>RV / motorhome</option><option>Bus</option><option>Delivery van</option><option>Other oversized vehicle</option>
-      </select>
-      <label for="vehicleName">Vehicle name (optional)</label>
-      <input id="vehicleName" placeholder="e.g. Truck 12">
-      <label for="height">Overall vehicle height *</label>
-      <div class="unitrow"><input id="height" type="number" min="0" step="0.1" placeholder="e.g. 12.5"><select id="heightUnit"><option value="ft">feet</option><option value="in">inches</option><option value="m">meters</option></select></div>
-      <div class="row">
-        <div><label for="width">Width (optional)</label><input id="width" type="number" min="0" step="0.1" placeholder="Width"></div>
-        <div><label for="length">Length (optional)</label><input id="length" type="number" min="0" step="0.1" placeholder="Length"></div>
-      </div>
-      <div class="row">
-        <div><label for="weight">Weight (optional)</label><input id="weight" type="number" min="0" step="1" placeholder="Weight"></div>
-        <div><label for="dimensionUnit">Other dimensions</label><select id="dimensionUnit"><option value="ft">feet / pounds</option><option value="m">meters / kg</option></select></div>
-      </div>
-      <button class="primary" onclick="saveVehicle()">Save vehicle on this device</button>
-      <p class="small" id="savedMsg" aria-live="polite" style="margin-top:10px">No vehicle saved yet.</p>
-    </div>
-    <div class="status">ⓘ This demo saves the profile in this browser on this device only. It does not send your vehicle details to a server.</div>
-  </section>
+<div class="card">
+<h2>Trip details</h2>
+<div class="tripitem"><strong>Starting point</strong><span id="startLabel" class="muted">Set your current location using the button above, or choose a start point on the map.</span></div>
+<div class="tripitem"><strong>Destination</strong><span id="destinationLabel" class="muted">No destination selected yet.</span></div>
+<div id="stopList"></div>
+<button class="btn quiet" id="addStopBtn" style="width:100%;margin-top:10px">＋ Add a stop</button>
+<div id="tripMessage" class="notice">Choose a destination to build your trip. Route calculation is not enabled yet.</div>
+</div>
+<div class="warning"><strong>Safety status: routing not yet available.</strong> This version has a real map, place search, GPS location, and trip planning. It does not yet calculate truck-safe routes or provide turn-by-turn directions. Do not use it to navigate a vehicle.</div>
+</section>
+
+<section id="vehiclePanel" class="panel">
+<div class="card">
+<h1>Your vehicle</h1>
+<p class="sub">Enter the actual dimensions of the vehicle you are driving today. This works for owned or rented vehicles. No vehicle name or account is required.</p>
+<h2>Vehicle type</h2>
+<div class="vehicle-types" id="vehicleTypes">
+<button class="type selected" data-type="Box truck"><span>🚚</span>Box truck</button>
+<button class="type" data-type="Semi-truck"><span>🚛</span>Semi-truck</button>
+<button class="type" data-type="RV / Motorhome"><span>🚐</span>RV / Motorhome</button>
+<button class="type" data-type="Bus"><span>🚌</span>Bus</button>
+<button class="type" data-type="Delivery van"><span>🚐</span>Delivery van</button>
+<button class="type" data-type="Other oversized"><span>🚙</span>Other oversized</button>
+</div>
+<label for="height">Overall height <span style="color:var(--red)">*</span></label>
+<div class="fieldrow"><input id="height" type="number" min="0" step="0.1" placeholder="e.g. 12.5"><select id="heightUnit"><option value="ft">Feet</option><option value="in">Inches</option><option value="m">Meters</option></select></div>
+<div class="muted">Measure the vehicle at its highest point, including roof equipment or anything loaded on top.</div>
+<div class="row">
+<div><label for="width">Width <span class="muted">(optional)</span></label><input id="width" type="number" min="0" step="0.1" placeholder="e.g. 8.5"></div>
+<div><label for="length">Length <span class="muted">(optional)</span></label><input id="length" type="number" min="0" step="0.1" placeholder="e.g. 26"></div>
+</div>
+<label for="dimensionUnit">Width and length units</label><select id="dimensionUnit"><option value="ft">Feet</option><option value="m">Meters</option></select>
+<label for="weight">Gross vehicle weight <span class="muted">(optional)</span></label>
+<div class="fieldrow"><input id="weight" type="number" min="0" step="1" placeholder="Enter weight if known"><select id="weightUnit"><option value="lb">Pounds</option><option value="kg">Kilograms</option></select></div>
+<button class="btn primary" id="saveVehicle" style="margin-top:15px">Save vehicle on this iPhone</button>
+<div id="vehicleSaved" class="saved" aria-live="polite">No vehicle profile saved yet.</div>
+<div class="notice">Your profile is saved locally in this browser on this device. It is not sent to a server. You can update it whenever you rent or switch vehicles.</div>
+</div>
+</section>
 </main>
-<footer>BOXED MAPS · EARLY INTERACTIVE PROTOTYPE · NOT FOR REAL-WORLD NAVIGATION</footer>
+<footer>BOXED MAPS · EARLY ACCESS BUILD<br>Map data © OpenStreetMap contributors · MapLibre/Leaflet mapping services are not a substitute for verified vehicle restriction data.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-let stopCount=0;
-function showPage(page){
-  document.getElementById('homePage').classList.toggle('hidden',page!=='home');
-  document.getElementById('vehiclePage').classList.toggle('hidden',page!=='vehicle');
-  document.getElementById('homeTab').classList.toggle('active',page==='home');
-  document.getElementById('vehicleTab').classList.toggle('active',page==='vehicle');
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let selectedVehicle='Box truck', map, destinationMarker=null, startMarker=null, destination=null, start=null, stops=[], stopMarkers=[];
+const defaultCenter=[42.7325,-84.5555];
+function setPanel(id){
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.panel===id));
+ if(id==='tripPanel'&&map){setTimeout(()=>map.invalidateSize(),100);}
 }
-function addStop(){
-  stopCount++;
-  const wrap=document.createElement('div');wrap.className='stop';wrap.id='stop'+stopCount;
-  const input=document.createElement('input');input.placeholder='Additional stop '+stopCount;input.setAttribute('aria-label','Additional stop '+stopCount);
-  const del=document.createElement('button');del.className='quiet';del.textContent='Remove';del.onclick=()=>wrap.remove();
-  wrap.append(input,del);document.getElementById('stops').appendChild(wrap);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setPanel(b.dataset.panel)));
+function initMap(){
+ if(!window.L){$('tripMessage').textContent='The map library did not load. Check your internet connection and reload.';return;}
+ map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView(defaultCenter,9);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);
+ map.on('click',e=>{
+  const label='Map selection ('+e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5)+')';
+  setDestination({lat:e.latlng.lat,lon:e.latlng.lng,name:label});
+ });
 }
-function saveVehicle(){
-  const h=document.getElementById('height').value;
-  if(!h||Number(h)<=0){document.getElementById('savedMsg').textContent='Please enter a valid vehicle height.';return;}
-  const data={type:document.getElementById('vehicleType').value,name:document.getElementById('vehicleName').value,height:h,heightUnit:document.getElementById('heightUnit').value,width:document.getElementById('width').value,length:document.getElementById('length').value,weight:document.getElementById('weight').value,dimensionUnit:document.getElementById('dimensionUnit').value};
-  try{localStorage.setItem('boxedMapsVehicle',JSON.stringify(data));document.getElementById('savedMsg').textContent='Vehicle saved on this device: '+data.type+' · '+h+' '+data.heightUnit+'.';}
-  catch(e){document.getElementById('savedMsg').textContent='This browser session cannot save data. You can still test the form.';}
+function setDestination(place){
+ destination=place;
+ if(destinationMarker)map.removeLayer(destinationMarker);
+ destinationMarker=L.marker([place.lat,place.lon]).addTo(map).bindPopup('Destination<br>'+escapeHtml(place.name)).openPopup();
+ $('destinationLabel').textContent=place.name;
+ $('tripMessage').textContent='Destination selected. Add a starting point and any stops. Truck-safe route calculation is not yet connected.';
+ map.setView([place.lat,place.lon],Math.max(map.getZoom(),13));
+ $('searchResults').style.display='none';
 }
-function previewRoute(){
-  const d=document.getElementById('destination').value.trim();
-  if(!d){alert('Enter a destination first.');return;}
-  document.getElementById('preview').classList.remove('hidden');
-  document.getElementById('preview').scrollIntoView({behavior:'smooth',block:'start'});
+function setStart(lat,lon,name){
+ start={lat,lon,name};
+ if(startMarker)map.removeLayer(startMarker);
+ startMarker=L.marker([lat,lon]).addTo(map).bindPopup('Starting point<br>'+escapeHtml(name));
+ $('startLabel').textContent=name;
+ map.setView([lat,lon],Math.max(map.getZoom(),12));
+ $('locationStatus').textContent='Starting point set.';
 }
-try{
- const saved=JSON.parse(localStorage.getItem('boxedMapsVehicle')||'null');
- if(saved){
-  document.getElementById('vehicleType').value=saved.type;
-  document.getElementById('vehicleName').value=saved.name||'';
-  document.getElementById('height').value=saved.height;
-  document.getElementById('heightUnit').value=saved.heightUnit;
-  document.getElementById('width').value=saved.width||'';
-  document.getElementById('length').value=saved.length||'';
-  document.getElementById('weight').value=saved.weight||'';
-  document.getElementById('dimensionUnit').value=saved.dimensionUnit;
-  document.getElementById('savedMsg').textContent='Saved vehicle loaded from this device.';
- }
-}catch(e){}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function searchPlace(){
+ const q=$('destinationSearch').value.trim();
+ if(!q){$('tripMessage').textContent='Type a place or address to search.';return;}
+ const btn=$('searchDestination');btn.disabled=true;btn.textContent='Searching…';
+ const box=$('searchResults');box.innerHTML='';box.style.display='block';
+ try{
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=us&q='+encodeURIComponent(q);
+  const res=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!res.ok)throw new Error('Search service returned '+res.status);
+  const items=await res.json();
+  if(!items.length){box.innerHTML='<div class="result">No matching places found. Try a fuller address or ZIP code.</div>';return;}
+  items.forEach(item=>{
+   const b=document.createElement('button');b.className='result';b.textContent=item.display_name;
+   b.addEventListener('click',()=>setDestination({lat:Number(item.lat),lon:Number(item.lon),name:item.display_name}));
+   box.appendChild(b);
+  });
+ }catch(err){box.innerHTML='<div class="result">Place search is temporarily unavailable. You can still tap the map to choose a destination.</div>';}
+ finally{btn.disabled=false;btn.textContent='Search';}
+}
+$('searchDestination').addEventListener('click',searchPlace);
+$('destinationSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace();}});
+$('locateBtn').addEventListener('click',()=>{
+ const btn=$('locateBtn');$('locationStatus').textContent='Requesting your location…';
+ if(!navigator.geolocation){$('locationStatus').textContent='This browser does not support location services.';return;}
+ btn.disabled=true;
+ navigator.geolocation.getCurrentPosition(pos=>{
+  const {latitude,longitude}=pos.coords;setStart(latitude,longitude,'Current location');map.setView([latitude,longitude],15);
+  $('locationStatus').textContent='Your location is being used for this trip. Boxed Maps does not track you after you leave this page.';
+  btn.disabled=false;
+ },err=>{
+  $('locationStatus').textContent=err.code===1?'Location permission was not granted. You can still tap the map to set a start point.':'Could not get your location. Check your iPhone location settings or choose a point on the map.';
+  btn.disabled=false;
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+});
+function renderStops(){
+ const list=$('stopList');list.innerHTML='';
+ stops.forEach((s,i)=>{
+  const div=document.createElement('div');div.className='tripitem';
+  const strong=document.createElement('strong');strong.textContent='Stop '+(i+1);
+  const span=document.createElement('span');span.className='muted';span.textContent=s.name;
+  div.append(strong,span);list.appendChild(div);
+ });
+}
+$('addStopBtn').addEventListener('click',()=>{
+ if(!destination){$('tripMessage').textContent='Choose your final destination first, then add stops.';return;}
+ if(stops.length>=5){$('tripMessage').textContent='The early build supports up to five additional stops.';return;}
+ const q=prompt('Enter the address or place for this stop:');
+ if(!q||!q.trim())return;
+ const stopQuery=q.trim();
+ $('tripMessage').textContent='Searching for stop…';
+ fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q='+encodeURIComponent(stopQuery),{headers:{'Accept':'application/json'}})
+ .then(r=>{if(!r.ok)throw new Error('Search failed');return r.json();})
+ .then(items=>{
+  if(!items.length){$('tripMessage').textContent='Could not find that stop. Try a more complete address.';return;}
+  const p=items[0],s={lat:Number(p.lat),lon:Number(p.lon),name:p.display_name};
+  stops.push(s);stopMarkers.push(L.marker([s.lat,s.lon]).addTo(map).bindPopup('Stop '+stops.length+'<br>'+escapeHtml(s.name)));
+  renderStops();$('tripMessage').textContent='Stop added. Route calculation will be enabled after vehicle restriction routing is integrated.';
+ }).catch(()=>$('tripMessage').textContent='Stop search is temporarily unavailable. Try again later.');
+});
+$('clearTripBtn').addEventListener('click',()=>{
+ if(destinationMarker)map.removeLayer(destinationMarker);if(startMarker)map.removeLayer(startMarker);stopMarkers.forEach(m=>map.removeLayer(m));
+ destinationMarker=null;startMarker=null;destination=null;start=null;stops=[];stopMarkers=[];
+ $('destinationSearch').value='';$('destinationLabel').textContent='No destination selected yet.';$('startLabel').textContent='Set your current location using the button above, or choose a start point on the map.';$('locationStatus').textContent='Location is off until you request it.';$('tripMessage').textContent='Choose a destination to build your trip. Route calculation is not enabled yet.';renderStops();$('searchResults').style.display='none';
+});
+document.querySelectorAll('.type').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.type').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');selectedVehicle=b.dataset.type;
+}));
+function loadVehicle(){
+ try{
+  const v=JSON.parse(localStorage.getItem('boxedMapsVehicleV1')||'null');if(!v)return;
+  selectedVehicle=v.type||'Box truck';document.querySelectorAll('.type').forEach(b=>b.classList.toggle('selected',b.dataset.type===selectedVehicle));
+  $('height').value=v.height||'';$('heightUnit').value=v.heightUnit||'ft';$('width').value=v.width||'';$('length').value=v.length||'';$('dimensionUnit').value=v.dimensionUnit||'ft';$('weight').value=v.weight||'';$('weightUnit').value=v.weightUnit||'lb';
+  $('vehicleSaved').textContent='Saved profile loaded: '+selectedVehicle+' · '+v.height+' '+v.heightUnit+' high.';
+ }catch(e){$('vehicleSaved').textContent='Could not read the saved vehicle profile.';}
+}
+$('saveVehicle').addEventListener('click',()=>{
+ const h=Number($('height').value);
+ if(!Number.isFinite(h)||h<=0){$('vehicleSaved').textContent='Enter a valid overall vehicle height before saving.';$('height').focus();return;}
+ const v={type:selectedVehicle,height:$('height').value,heightUnit:$('heightUnit').value,width:$('width').value,length:$('length').value,dimensionUnit:$('dimensionUnit').value,weight:$('weight').value,weightUnit:$('weightUnit').value};
+ try{localStorage.setItem('boxedMapsVehicleV1',JSON.stringify(v));$('vehicleSaved').textContent='Saved on this iPhone: '+v.type+' · '+v.height+' '+v.heightUnit+' high.';}
+ catch(e){$('vehicleSaved').textContent='This browser did not allow local storage. You can still use the map and trip planner.';}
+});
+initMap();loadVehicle();
+})();
 </script>
 </body>
 </html>
