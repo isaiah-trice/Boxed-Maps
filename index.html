@@ -48,8 +48,8 @@ footer{text-align:center;color:#8291a0;font-size:10px;line-height:1.5;padding:12
 <p class="sub">Search for a place or tap the map to choose a destination. Your location is only requested when you press the location button.</p>
 <div class="mapwrap"><div id="map" aria-label="Interactive map"></div><div class="map-help">Move the map · tap to set destination</div></div>
 <div class="searchrow">
-<div class="grow"><label for="destinationSearch">Find a destination</label><input id="destinationSearch" type="search" placeholder="Address, business, city or ZIP"></div>
-<button class="btn primary smallbtn" id="searchDestination" style="width:auto;margin:0">Search</button>
+<div class="grow"><label for="destinationSearch">Look up a destination</label><input id="destinationSearch" type="search" placeholder="Address, business, city or ZIP"></div>
+<button class="btn primary smallbtn" id="searchDestination" style="width:auto;margin:0">Look up</button>
 </div>
 <div id="searchResults" class="results" aria-live="polite"></div>
 <div class="row" style="margin-top:9px">
@@ -106,7 +106,7 @@ footer{text-align:center;color:#8291a0;font-size:10px;line-height:1.5;padding:12
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let selectedVehicle='Box truck', map, destinationMarker=null, startMarker=null, destination=null, start=null, stops=[], stopMarkers=[];
+let selectedVehicle='Box truck', map, destinationMarker=null, startMarker=null, destination=null, start=null, stops=[], stopMarkers=[], mapPickMode='destination';
 const defaultCenter=[42.7325,-84.5555];
 function setPanel(id){
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
@@ -119,7 +119,11 @@ function initMap(){
  map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView(defaultCenter,9);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);
  map.on('click',e=>{
-  const label='Map selection ('+e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5)+')';
+  const label='Map point ('+e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5)+')';
+  if(mapPickMode==='stop'){
+   if(stops.length>=5){$('tripMessage').textContent='The early build supports up to five additional stops.';mapPickMode='destination';return;}
+   const s={lat:e.latlng.lat,lon:e.latlng.lng,name:label};stops.push(s);stopMarkers.push(L.marker([s.lat,s.lon]).addTo(map).bindPopup('Stop '+stops.length+'<br>'+escapeHtml(s.name)));renderStops();$('tripMessage').textContent='Stop added. Tap “Add a stop” again to place another, or select a destination.';mapPickMode='destination';return;
+  }
   setDestination({lat:e.latlng.lat,lon:e.latlng.lng,name:label});
  });
 }
@@ -141,24 +145,11 @@ function setStart(lat,lon,name){
  $('locationStatus').textContent='Starting point set.';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function searchPlace(){
+function searchPlace(){
  const q=$('destinationSearch').value.trim();
- if(!q){$('tripMessage').textContent='Type a place or address to search.';return;}
- const btn=$('searchDestination');btn.disabled=true;btn.textContent='Searching…';
- const box=$('searchResults');box.innerHTML='';box.style.display='block';
- try{
-  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=us&q='+encodeURIComponent(q);
-  const res=await fetch(url,{headers:{'Accept':'application/json'}});
-  if(!res.ok)throw new Error('Search service returned '+res.status);
-  const items=await res.json();
-  if(!items.length){box.innerHTML='<div class="result">No matching places found. Try a fuller address or ZIP code.</div>';return;}
-  items.forEach(item=>{
-   const b=document.createElement('button');b.className='result';b.textContent=item.display_name;
-   b.addEventListener('click',()=>setDestination({lat:Number(item.lat),lon:Number(item.lon),name:item.display_name}));
-   box.appendChild(b);
-  });
- }catch(err){box.innerHTML='<div class="result">Place search is temporarily unavailable. You can still tap the map to choose a destination.</div>';}
- finally{btn.disabled=false;btn.textContent='Search';}
+ if(!q){$('tripMessage').textContent='Type a place or address first.';return;}
+ $('tripMessage').textContent='A separate map search will open. Return here and tap the matching spot on the Boxed Maps map to set your destination.';
+ window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank','noopener');
 }
 $('searchDestination').addEventListener('click',searchPlace);
 $('destinationSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace();}});
@@ -187,22 +178,11 @@ function renderStops(){
 $('addStopBtn').addEventListener('click',()=>{
  if(!destination){$('tripMessage').textContent='Choose your final destination first, then add stops.';return;}
  if(stops.length>=5){$('tripMessage').textContent='The early build supports up to five additional stops.';return;}
- const q=prompt('Enter the address or place for this stop:');
- if(!q||!q.trim())return;
- const stopQuery=q.trim();
- $('tripMessage').textContent='Searching for stop…';
- fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q='+encodeURIComponent(stopQuery),{headers:{'Accept':'application/json'}})
- .then(r=>{if(!r.ok)throw new Error('Search failed');return r.json();})
- .then(items=>{
-  if(!items.length){$('tripMessage').textContent='Could not find that stop. Try a more complete address.';return;}
-  const p=items[0],s={lat:Number(p.lat),lon:Number(p.lon),name:p.display_name};
-  stops.push(s);stopMarkers.push(L.marker([s.lat,s.lon]).addTo(map).bindPopup('Stop '+stops.length+'<br>'+escapeHtml(s.name)));
-  renderStops();$('tripMessage').textContent='Stop added. Route calculation will be enabled after vehicle restriction routing is integrated.';
- }).catch(()=>$('tripMessage').textContent='Stop search is temporarily unavailable. Try again later.');
+ mapPickMode='stop';$('tripMessage').textContent='Tap the map where you want to place the next stop.';map.getContainer().scrollIntoView({behavior:'smooth',block:'center'});
 });
 $('clearTripBtn').addEventListener('click',()=>{
  if(destinationMarker)map.removeLayer(destinationMarker);if(startMarker)map.removeLayer(startMarker);stopMarkers.forEach(m=>map.removeLayer(m));
- destinationMarker=null;startMarker=null;destination=null;start=null;stops=[];stopMarkers=[];
+ destinationMarker=null;startMarker=null;destination=null;start=null;stops=[];stopMarkers=[];mapPickMode='destination';
  $('destinationSearch').value='';$('destinationLabel').textContent='No destination selected yet.';$('startLabel').textContent='Set your current location using the button above, or choose a start point on the map.';$('locationStatus').textContent='Location is off until you request it.';$('tripMessage').textContent='Choose a destination to build your trip. Route calculation is not enabled yet.';renderStops();$('searchResults').style.display='none';
 });
 document.querySelectorAll('.type').forEach(b=>b.addEventListener('click',()=>{
